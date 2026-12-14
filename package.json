@@ -1,0 +1,12 @@
+{
+  "name": "sellershield-ai",
+  "version": "1.0.0",
+  "description": "AI-Powered E-Commerce Seller Protection, RAG Policy Engine & Chargeback Defense Platform",
+  "scripts": {
+    "dev": "vercel dev",
+    "test": "node tests/api.test.js"
+  },
+  "engines": {
+    "node": ">=18.x"
+  }
+}

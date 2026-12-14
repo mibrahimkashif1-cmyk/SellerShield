@@ -61,3 +61,405 @@
 
         <!-- Overview Header -->
         <div class="card rounded-xl p-6 md:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="space-y-1.5 max-w-2xl">
+                <div class="text-xs font-semibold uppercase tracking-wider text-red-600">Chargeback & Dispute Operations</div>
+                <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Order Risk Screening & Policy Representment</h1>
+                <p class="text-sm text-gray-600 leading-relaxed">
+                    Evaluate incoming orders for friendly fraud, match disputes against indexed marketplace protection rules using vector search, and draft evidence-backed representment responses.
+                </p>
+            </div>
+            <div class="grid grid-cols-3 gap-3 shrink-0">
+                <div class="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
+                    <div class="text-xs text-gray-500 font-medium">Orders Screened</div>
+                    <div class="text-xl font-bold text-gray-900 mt-0.5">1,428</div>
+                </div>
+                <div class="bg-red-50/70 border border-red-200 rounded-lg px-4 py-3">
+                    <div class="text-xs text-red-700 font-medium">Disputes Defended</div>
+                    <div class="text-xl font-bold text-red-700 mt-0.5">$48,920</div>
+                </div>
+                <div class="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
+                    <div class="text-xs text-gray-500 font-medium">Policy Clauses</div>
+                    <div class="text-xl font-bold text-gray-900 mt-0.5">4 Indexed</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="border-b border-gray-200 flex gap-6 overflow-x-auto">
+            <button onclick="switchTab('analyzer')" id="tab-analyzer" class="tab-btn pb-3 text-sm font-semibold border-b-2 border-red-600 text-red-600 whitespace-nowrap">
+                Dispute & Risk Evaluation
+            </button>
+            <button onclick="switchTab('rag')" id="tab-rag" class="tab-btn pb-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap">
+                Policy Knowledge Base (RAG)
+            </button>
+            <button onclick="switchTab('history')" id="tab-history" class="tab-btn pb-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap">
+                Audit Log Database
+            </button>
+            <button onclick="switchTab('traces')" id="tab-traces" class="tab-btn pb-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap">
+                System Execution Traces
+            </button>
+        </div>
+
+        <!-- TAB 1: Dispute & Risk Evaluation -->
+        <section id="panel-analyzer" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Input Form -->
+            <div class="lg:col-span-5 card rounded-xl p-6 space-y-4">
+                <div class="border-b border-gray-100 pb-3">
+                    <h2 class="text-base font-bold text-gray-900">Order & Claim Details</h2>
+                    <p class="text-xs text-gray-500 mt-0.5">Enter transaction parameters to score risk and retrieve matching policy rules.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Order Reference ID</label>
+                    <input id="order-id" type="text" value="ORD-99482-US" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Transaction Amount ($)</label>
+                        <input id="order-amount" type="number" value="849.00" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Account Age (Days)</label>
+                        <input id="account-age" type="number" value="2" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Dispute Claim / Shipping Notes</label>
+                    <textarea id="claim-text" rows="4" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600">Buyer claims item arrived empty box despite signed courier delivery weight matching 4.2 kg. Shipping address differs from billing country and uses a known freight forwarder.</textarea>
+                </div>
+
+                <div class="flex items-center gap-2.5 pt-1">
+                    <button onclick="runAnalysis()" id="analyze-btn" class="flex-1 btn-red font-semibold py-2.5 px-4 rounded-lg text-sm">
+                        Evaluate Order & Draft Response
+                    </button>
+                    <button onclick="loadSampleSafe()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium px-3.5 py-2.5 rounded-lg text-xs border border-gray-200 transition">
+                        Load Safe Case
+                    </button>
+                </div>
+            </div>
+
+            <!-- Output Panel -->
+            <div class="lg:col-span-7 card rounded-xl p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+                        <h2 class="text-base font-bold text-gray-900">Assessment & Representment Draft</h2>
+                        <span id="risk-badge" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200">Ready</span>
+                    </div>
+
+                    <div id="result-placeholder" class="py-16 text-center">
+                        <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3 font-bold text-lg border border-red-100">!</div>
+                        <p class="text-sm font-medium text-gray-800">No order evaluated yet</p>
+                        <p class="text-xs text-gray-500 mt-1">Submit the form on the left to run risk scoring, vector policy retrieval, and letter generation.</p>
+                    </div>
+
+                    <div id="result-content" class="hidden space-y-4">
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="bg-gray-50 p-3.5 rounded-lg border border-gray-200">
+                                <div class="text-xs text-gray-500 font-medium">Fraud Risk Score</div>
+                                <div id="res-score" class="text-2xl font-bold text-red-600 mt-0.5">--/100</div>
+                            </div>
+                            <div class="bg-gray-50 p-3.5 rounded-lg border border-gray-200">
+                                <div class="text-xs text-gray-500 font-medium">Recommended Action</div>
+                                <div id="res-action" class="text-sm font-bold text-gray-900 mt-1.5">--</div>
+                            </div>
+                            <div class="bg-gray-50 p-3.5 rounded-lg border border-gray-200">
+                                <div class="text-xs text-gray-500 font-medium">Vector Match Score</div>
+                                <div id="res-similarity" class="text-lg font-bold text-gray-900 mt-1">--</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-red-50/60 p-4 rounded-lg border border-red-200">
+                            <div class="text-xs font-bold uppercase tracking-wider text-red-700 mb-1">Matched Protection Policy (RAG)</div>
+                            <p id="res-policy" class="text-xs text-gray-800 leading-relaxed"></p>
+                        </div>
+
+                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-gray-700">Merchant Representment Letter</span>
+                                <button onclick="copyLetter()" class="text-xs font-medium text-red-600 hover:text-red-700">Copy Text</button>
+                            </div>
+                            <pre id="res-letter" class="text-xs text-gray-800 whitespace-pre-wrap font-sans leading-relaxed bg-white p-3.5 rounded border border-gray-200"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: Policy Knowledge Base (RAG) -->
+        <section id="panel-rag" class="hidden card rounded-xl p-6 space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-4">
+                <div>
+                    <h2 class="text-base font-bold text-gray-900">Marketplace Policy Vector Store</h2>
+                    <p class="text-xs text-gray-500 mt-0.5">Search indexed seller protection clauses using 16-dimensional embeddings and cosine similarity.</p>
+                </div>
+                <div class="flex gap-2 w-full md:w-96">
+                    <input id="rag-query" type="text" placeholder="Search policies (e.g. freight forwarder)..." class="flex-1 bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-600">
+                    <button onclick="searchRAG()" class="btn-red px-4 py-2 rounded-lg text-sm font-semibold">Search</button>
+                </div>
+            </div>
+            <div id="rag-results" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- TAB 3: Audit Log Database -->
+        <section id="panel-history" class="hidden card rounded-xl p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-4">
+                <div>
+                    <h2 class="text-base font-bold text-gray-900">Order Evaluation Records</h2>
+                    <p class="text-xs text-gray-500 mt-0.5">Persisted decisions and risk scores logged by the backend API.</p>
+                </div>
+                <button onclick="loadOrders()" class="text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg border border-gray-200">
+                    Refresh Records
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-xs uppercase text-gray-500 bg-gray-50 border-y border-gray-200">
+                        <tr>
+                            <th class="py-3 px-4">Order ID</th>
+                            <th class="py-3 px-4">Amount</th>
+                            <th class="py-3 px-4">Risk Score</th>
+                            <th class="py-3 px-4">Decision</th>
+                            <th class="py-3 px-4">Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orders-table-body" class="divide-y divide-gray-200 text-gray-700"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 4: System Execution Traces -->
+        <section id="panel-traces" class="hidden card rounded-xl p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-4">
+                <div>
+                    <h2 class="text-base font-bold text-gray-900">Pipeline Execution Traces & Latency Logs</h2>
+                    <p class="text-xs text-gray-500 mt-0.5">Step-by-step telemetry across authentication, vector embedding, RAG search, and synthesis.</p>
+                </div>
+                <button onclick="loadTraces()" class="text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg border border-gray-200">
+                    Refresh Traces
+                </button>
+            </div>
+            <div id="traces-container" class="space-y-3 mono text-xs"></div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 py-4 px-6 mt-12">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center text-xs text-gray-500 gap-2">
+            <span>SellerShield Merchant Operations Platform</span>
+            <span>REST API • JWT Auth • Vector RAG Pipeline</span>
+        </div>
+    </footer>
+
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+        <div class="bg-white border border-gray-200 rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl">
+            <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+                <h3 class="text-base font-bold text-gray-900">Merchant Portal Sign In</h3>
+                <button onclick="toggleAuthModal()" class="text-gray-400 hover:text-gray-700 font-bold text-lg">&times;</button>
+            </div>
+            <p class="text-xs text-gray-500">Authenticate to attach a signed JWT Bearer token to API requests.</p>
+            <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Work Email</label>
+                <input id="login-email" type="email" value="ops@sellershield.io" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Password</label>
+                <input id="login-password" type="password" value="SellerShield2026!" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+            </div>
+            <button onclick="login()" class="w-full btn-red py-2.5 rounded-lg text-sm font-semibold">
+                Sign In & Issue Token
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let authToken = localStorage.getItem('ss_token') || '';
+        let currentUser = localStorage.getItem('ss_user') || '';
+
+        function updateAuthUI() {
+            if (authToken) {
+                document.getElementById('user-badge').classList.remove('hidden');
+                document.getElementById('user-email').textContent = currentUser;
+                document.getElementById('auth-btn').classList.add('hidden');
+                document.getElementById('logout-btn').classList.remove('hidden');
+            } else {
+                document.getElementById('user-badge').classList.add('hidden');
+                document.getElementById('auth-btn').classList.remove('hidden');
+                document.getElementById('logout-btn').classList.add('hidden');
+            }
+        }
+
+        function toggleAuthModal() {
+            document.getElementById('auth-modal').classList.toggle('hidden');
+        }
+
+        async function login() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const res = await fetch('/api/auth', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await res.json();
+            if (data.token) {
+                authToken = data.token;
+                currentUser = data.user.email;
+                localStorage.setItem('ss_token', authToken);
+                localStorage.setItem('ss_user', currentUser);
+                updateAuthUI();
+                toggleAuthModal();
+            } else {
+                alert(data.error || 'Authentication failed');
+            }
+        }
+
+        function logout() {
+            authToken = '';
+            currentUser = '';
+            localStorage.removeItem('ss_token');
+            localStorage.removeItem('ss_user');
+            updateAuthUI();
+        }
+
+        function switchTab(tab) {
+            ['analyzer', 'rag', 'history', 'traces'].forEach(t => {
+                document.getElementById('panel-' + t).classList.add('hidden');
+                const btn = document.getElementById('tab-' + t);
+                btn.classList.remove('border-red-600', 'text-red-600', 'font-semibold');
+                btn.classList.add('border-transparent', 'text-gray-500', 'font-medium');
+            });
+            document.getElementById('panel-' + tab).classList.remove('hidden');
+            const activeBtn = document.getElementById('tab-' + tab);
+            activeBtn.classList.remove('border-transparent', 'text-gray-500', 'font-medium');
+            activeBtn.classList.add('border-red-600', 'text-red-600', 'font-semibold');
+
+            if (tab === 'rag') searchRAG();
+            if (tab === 'history') loadOrders();
+            if (tab === 'traces') loadTraces();
+        }
+
+        function loadSampleSafe() {
+            document.getElementById('order-id').value = 'ORD-77210-CA';
+            document.getElementById('order-amount').value = '129.50';
+            document.getElementById('account-age').value = '640';
+            document.getElementById('claim-text').value = 'Repeat verified buyer requesting standard exchange for size M to size L. Billing and shipping address match residential profile.';
+        }
+
+        function copyLetter() {
+            const text = document.getElementById('res-letter').textContent;
+            navigator.clipboard.writeText(text);
+            alert('Representment letter copied to clipboard.');
+        }
+
+        async function runAnalysis() {
+            const btn = document.getElementById('analyze-btn');
+            btn.disabled = true;
+            btn.textContent = 'Running Evaluation...';
+
+            const payload = {
+                order_id: document.getElementById('order-id').value,
+                amount: parseFloat(document.getElementById('order-amount').value),
+                account_age_days: parseInt(document.getElementById('account-age').value),
+                claim_text: document.getElementById('claim-text').value
+            };
+
+            try {
+                const res = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(authToken ? { 'Authorization': 'Bearer ' + authToken } : {})
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                document.getElementById('result-placeholder').classList.add('hidden');
+                document.getElementById('result-content').classList.remove('hidden');
+
+                document.getElementById('res-score').textContent = data.risk_score + '/100';
+                document.getElementById('res-action').textContent = data.decision;
+                document.getElementById('res-similarity').textContent = (data.matched_policy.similarity * 100).toFixed(1) + '%';
+                document.getElementById('res-policy').textContent = `[${data.matched_policy.id}] ${data.matched_policy.title} — ${data.matched_policy.content}`;
+                document.getElementById('res-letter').textContent = data.dispute_letter;
+
+                const badge = document.getElementById('risk-badge');
+                if (data.risk_score >= 70) {
+                    badge.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-red-100 text-red-800 border border-red-200';
+                    badge.textContent = 'HIGH RISK • CONTEST DISPUTE';
+                } else if (data.risk_score >= 40) {
+                    badge.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200';
+                    badge.textContent = 'MEDIUM RISK • REVIEW';
+                } else {
+                    badge.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200';
+                    badge.textContent = 'LOW RISK • APPROVE';
+                }
+            } catch (err) {
+                alert('Error running evaluation: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Evaluate Order & Draft Response';
+            }
+        }
+
+        async function searchRAG() {
+            const q = document.getElementById('rag-query').value || 'freight forwarder chargeback protection';
+            const res = await fetch('/api/rag?q=' + encodeURIComponent(q));
+            const data = await res.json();
+            const container = document.getElementById('rag-results');
+            container.innerHTML = data.results.map(item => `
+                <div class="bg-gray-50 border border-gray-200 p-4 rounded-lg space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-red-700">${item.id} • ${item.category}</span>
+                        <span class="text-xs font-medium bg-white text-gray-700 px-2 py-0.5 rounded border border-gray-200">
+                            Match: ${(item.similarity * 100).toFixed(1)}%
+                        </span>
+                    </div>
+                    <h3 class="font-bold text-sm text-gray-900">${item.title}</h3>
+                    <p class="text-xs text-gray-600 leading-relaxed">${item.content}</p>
+                    <div class="text-[11px] text-gray-400 mono truncate">Vector[0..5]: [${item.embedding_preview.join(', ')}]</div>
+                </div>
+            `).join('');
+        }
+
+        async function loadOrders() {
+            const res = await fetch('/api/orders');
+            const data = await res.json();
+            const tbody = document.getElementById('orders-table-body');
+            tbody.innerHTML = data.orders.map(o => `
+                <tr class="hover:bg-gray-50">
+                    <td class="py-3 px-4 mono text-xs font-semibold text-gray-900">${o.order_id}</td>
+                    <td class="py-3 px-4">$${Number(o.amount).toFixed(2)}</td>
+                    <td class="py-3 px-4 font-bold ${o.risk_score >= 70 ? 'text-red-600' : o.risk_score >= 40 ? 'text-amber-600' : 'text-emerald-600'}">${o.risk_score}/100</td>
+                    <td class="py-3 px-4 text-xs font-medium">${o.decision}</td>
+                    <td class="py-3 px-4 text-xs text-gray-500">${new Date(o.created_at).toLocaleString()}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadTraces() {
+            const res = await fetch('/api/traces');
+            const data = await res.json();
+            const container = document.getElementById('traces-container');
+            container.innerHTML = data.traces.map(t => `
+                <div class="bg-gray-50 border border-gray-200 p-4 rounded-lg space-y-2">
+                    <div class="flex justify-between text-gray-600">
+                        <span><strong class="text-red-700">TRACE:</strong> ${t.trace_id} | <strong class="text-gray-900">ORDER:</strong> ${t.order_id}</span>
+                        <span>Total Latency: <strong class="text-gray-900">${t.total_latency_ms}ms</strong></span>
+                    </div>
+                    <div class="space-y-1 pl-3 border-l-2 border-red-500">
+                        ${t.steps.map(s => `<div class="text-gray-700"><span class="text-red-700 font-semibold">[${s.step}]</span> ${s.detail} <span class="text-gray-400">(${s.duration_ms}ms)</span></div>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        updateAuthUI();
+    </script>
+</body>
+</html>
+```[cite: 19]
